@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1512" />
+  <meta name="description" content="Moldetrack - Plataforma de mantenimiento preventivo de moldes industriales. Registro, alertas, cronograma y KPIs en tiempo real." />
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Moldetrack" />
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="estilos.css" />
+
+  <title>Moldetrack · Mantenimiento preventivo</title>
+</head>
+
+<body>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- LOGIN -->
+  <main id="login-screen" class="login-screen">
+    <section class="login-panel">
+      <div class="login-brand">
+        <div class="logo-mark">M</div>
+        <div>
+          <h1>Moldetrack</h1>
+          <p>Control de mantenimiento preventivo para moldes industriales. Menos paros no planeados, más producción.</p>
+        </div>
+      </div>
+
+      <div class="login-card">
+        <h2>Acceso al sistema</h2>
+        <p class="login-text">
+          Inicia sesión o crea una cuenta local. Cada usuario tiene sus propios moldes, registros y reportes.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label" for="login-usuario">Usuario</label>
+          <input id="login-usuario" class="form-input" type="text" placeholder="Nombre de usuario" autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password">Contraseña</label>
+          <input id="login-password" class="form-input" type="password" placeholder="Contraseña" autocomplete="current-password" />
+        </div>
+
+        <button class="btn btn-primary full-width" onclick="iniciarSesion()">
+          Iniciar sesión
+        </button>
+
+        <button class="btn btn-outline full-width mt-10" onclick="crearCuenta()">
+          Crear cuenta local
+        </button>
+
+        <div class="login-divider"><span>o</span></div>
+
+        <button class="btn btn-demo full-width" onclick="entrarDemo()">
+          ▶ Ver demostración con datos de ejemplo
+        </button>
+
+        <div class="login-info">
+          <strong>Prototipo local</strong>
+          <span>Los datos se guardan en este dispositivo (localStorage) y las contraseñas se almacenan cifradas con hash SHA-256. Acceso demo: usuario <b>demo</b> · contraseña <b>1234</b>.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- APP -->
+  <div id="app" class="app hidden">
+
+    <!-- MENÚ LATERAL DESLIZABLE -->
+    <aside id="sidebar" class="sidebar" aria-label="Menú principal">
+      <div class="sidebar-brand">
+        <div class="app-logo">M</div>
+        <div>
+          <strong>Moldetrack</strong>
+          <span>Mantenimiento preventivo</span>
+        </div>
+        <button class="drawer-close" onclick="cerrarMenu()" aria-label="Cerrar menú">×</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="side-label">Operación</span>
+        <button class="side-link active" data-screen="inicio" onclick="navigate('inicio')"><i>🏠</i> Dashboard</button>
+        <button class="side-link" data-screen="moldes" onclick="navigate('moldes')"><i>🔧</i> Moldes</button>
+        <button class="side-link" data-screen="registro" onclick="navigate('registro')"><i>🛠️</i> Mantenimiento</button>
+        <button class="side-link" data-screen="alertas" onclick="navigate('alertas')"><i>🚨</i> Alertas <span id="side-alert-count" class="side-count hidden">0</span></button>
+        <button class="side-link" data-screen="historial" onclick="navigate('historial')"><i>📋</i> Historial</button>
+        <button class="side-link" data-screen="cronograma" onclick="navigate('cronograma')"><i>📅</i> Cronograma</button>
+
+        <span class="side-label">Análisis</span>
+        <button class="side-link" data-screen="dashboard" onclick="navigate('dashboard')"><i>📊</i> KPIs</button>
+        <button class="side-link" data-screen="reporte" onclick="navigate('reporte')"><i>📄</i> Reportes</button>
+        <button class="side-link" data-screen="inspeccion" onclick="navigate('inspeccion')"><i>🔍</i> Inspecciones</button>
+        <button class="side-link" data-screen="evidencias" onclick="navigate('evidencias')"><i>📎</i> Evidencias</button>
+        <button class="side-link" data-screen="pruebas" onclick="navigate('pruebas')"><i>🧪</i> Pruebas piloto</button>
+
+        <span class="side-label">Sistema</span>
+        <button class="side-link" data-screen="manual" onclick="navigate('manual')"><i>📘</i> Manual</button>
+        <button class="side-link" data-screen="ajustes" onclick="navigate('ajustes')"><i>⚙️</i> Configuración</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span id="sidebar-usuario">Usuario</span>
+        <button class="btn btn-danger btn-sm" onclick="cerrarSesion()">Salir</button>
+      </div>
+    </aside>
+
+    <div id="menu-scrim" class="menu-scrim" onclick="cerrarMenu()"></div>
+
+    <div class="app-main">
+
+      <!-- TOP BAR -->
+      <header class="app-header">
+        <div class="app-header-left">
+          <button class="icon-btn menu-btn" onclick="toggleMenu()" aria-label="Abrir menú" title="Menú">☰</button>
+          <div class="app-logo">M</div>
+          <div class="brand-text">
+            <h1>Moldetrack</h1>
+            <p id="usuario-activo">Usuario activo</p>
+          </div>
+        </div>
+
+        <div class="app-header-actions">
+          <span id="offline-pill" class="offline-pill hidden">Sin conexión · modo offline</span>
+          <button class="icon-btn" onclick="activarNotificaciones()" title="Activar notificaciones" aria-label="Activar notificaciones">
+            🔔
+          </button>
+          <button class="btn btn-ghost-light btn-sm" onclick="cerrarSesion()">
+            Salir
+          </button>
+        </div>
+      </header>
+
+      <!-- INICIO / DASHBOARD PRINCIPAL -->
+      <section id="screen-inicio" class="screen active">
+        <div class="page-title-row">
+          <div>
+            <h2>Panel general</h2>
+            <p>Estado del mantenimiento preventivo de moldes</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalMolde()">
+            + Molde
+          </button>
+        </div>
+
+        <div class="hero-dashboard">
+          <div class="health-card">
+            <span class="health-label">Salud del sistema</span>
+            <strong id="home-salud">0%</strong>
+            <p class="health-sub">Moldes en condición operativa</p>
+            <div class="health-ring" id="home-salud-ring">
+              <span id="home-salud-small">0%</span>
+            </div>
+          </div>
+
+          <div class="mini-kpi-grid">
+            <div class="mini-kpi">
+              <span>Total moldes</span>
+              <strong id="stat-moldes">0</strong>
+            </div>
+            <div class="mini-kpi">
+              <span>Intervenciones</span>
+              <strong id="stat-registros">0</strong>
+            </div>
+            <div class="mini-kpi warning">
+              <span>Alertas activas</span>
+              <strong id="stat-alertas">0</strong>
+            </div>
+            <div class="mini-kpi">
+              <span>Programadas</span>
+              <strong id="stat-actividades">0</strong>
+            </div>
+          </div>
+
+          <p class="console-tagline">Monitoreo preventivo en tiempo real: prevenir fallas, reducir desperdicio y evitar paros de producción.</p>
+        </div>
+
+        <div class="quick-flow-grid">
+          <button class="flow-card green" onclick="flujoRecordatorioLimpieza()">
+            <span class="flow-icon">🧹</span>
+            <strong>Recordatorio de limpieza</strong>
+            <small>Ver moldes próximos o vencidos</small>
+          </button>
+
+          <button class="flow-card teal" onclick="flujoRegistroLimpieza()">
+            <span class="flow-icon">✅</span>
+            <strong>Registrar limpieza</strong>
+            <small>Guardar limpieza en pocos pasos</small>
+          </button>
+
+          <button class="flow-card blue" onclick="flujoRegistroLubricacion()">
+            <span class="flow-icon">🔧</span>
+            <strong>Registrar lubricación</strong>
+            <small>Registrar lubricación del molde</small>
+          </button>
+
+          <button class="flow-card orange" onclick="navigate('dashboard')">
+            <span class="flow-icon">📊</span>
+            <strong>Ver KPIs</strong>
+            <small>Indicadores y tiempos muertos</small>
+          </button>
+        </div>
+
+        <div class="dashboard-layout">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Estado operativo</h3>
+              <button class="link-btn" onclick="navigate('moldes')">Ver moldes</button>
+            </div>
+            <div id="home-estado-moldes" class="status-list"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Alertas recientes</h3>
+              <button class="link-btn" onclick="navigate('alertas')">Ver alertas</button>
+            </div>
+            <div id="home-alertas" class="status-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MOLDES -->
+      <section id="screen-moldes" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Gestión de moldes</h2>
+            <p>Alta, edición y control de ciclos</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalMolde()">
+            + Agregar
+          </button>
+        </div>
+
+        <div id="lista-moldes" class="list-container"></div>
+      </section>
+
+      <!-- FICHA / HOJA DE VIDA DEL MOLDE -->
+      <section id="screen-ficha" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Hoja de vida del molde</h2>
+            <p>Expediente industrial completo</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="navigate('moldes')">
+            ← Volver a moldes
+          </button>
+        </div>
+
+        <div id="ficha-body"></div>
+      </section>
+
+      <!-- REGISTRO -->
+      <section id="screen-registro" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Registrar mantenimiento</h2>
+            <p>Limpieza, lubricación, inspección o reparación menor</p>
+          </div>
+        </div>
+
+        <div class="form-shell">
+          <div class="form-step-header">
+            <span>01</span>
+            <div>
+              <strong>Datos de intervención</strong>
+              <p>Completa los datos obligatorios para guardar el historial.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="reg-molde">Molde *</label>
+              <select id="reg-molde" class="form-input" onchange="actualizarInfoMolde()">
+                <option value="">Selecciona un molde</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="reg-usuario">Usuario / responsable *</label>
+              <input id="reg-usuario" class="form-input" type="text" placeholder="Nombre del operador o técnico" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="reg-tipo">Tipo de actividad *</label>
+              <select id="reg-tipo" class="form-input" onchange="toggleReiniciarCiclos()">
+                <option value="">Selecciona actividad</option>
+                <option value="Limpieza">Limpieza</option>
+                <option value="Lubricación">Lubricación</option>
+                <option value="Inspección">Inspección</option>
+                <option value="Reparación menor">Reparación menor</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="reg-fecha">Fecha y hora</label>
+              <input id="reg-fecha" class="form-input" type="text" readonly />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="reg-ciclos">Ciclos trabajados desde el último mantenimiento</label>
+              <input id="reg-ciclos" class="form-input" type="number" min="0" placeholder="0" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="reg-tiempo-muerto">Tiempo muerto en horas</label>
+              <input id="reg-tiempo-muerto" class="form-input" type="number" min="0" step="0.5" placeholder="0" />
+            </div>
+          </div>
+
+          <div id="info-molde-seleccionado" class="info-banner hidden"></div>
+
+          <div class="form-step-header mt-16">
+            <span>02</span>
+            <div>
+              <strong>Checklist rápido</strong>
+              <p>Diseñado para uso rápido en planta.</p>
+            </div>
+          </div>
+
+          <div class="checklist-grid-main">
+            <label class="check-card">
+              <input id="chk-residuos" type="checkbox" />
+              <span>Retiro de residuos</span>
+            </label>
+
+            <label class="check-card">
+              <input id="chk-lubricacion" type="checkbox" />
+              <span>Lubricación aplicada</span>
+            </label>
+
+            <label class="check-card">
+              <input id="chk-desgaste" type="checkbox" />
+              <span>Revisión de desgaste</span>
+            </label>
+
+            <label class="check-card">
+              <input id="chk-funcionamiento" type="checkbox" />
+              <span>Funcionamiento verificado</span>
+            </label>
+          </div>
+
+          <div class="form-step-header mt-16">
+            <span>03</span>
+            <div>
+              <strong>Evidencia fotográfica (opcional)</strong>
+              <p>Toma o carga fotos del molde para trazabilidad comprobable.</p>
+            </div>
+          </div>
+
+          <div class="foto-grid">
+            <div class="foto-slot" id="slot-foto-antes">
+              <img id="prev-foto-antes" class="foto-prev hidden" alt="Foto antes del mantenimiento" />
+              <label class="foto-cargar">
+                <input type="file" accept="image/*" capture="environment" onchange="cargarFotoRegistro(event, 'antes')" hidden />
+                <span class="foto-icono">📷</span>
+                <span id="txt-foto-antes">Foto antes</span>
+              </label>
+              <button type="button" id="quitar-foto-antes" class="foto-quitar hidden" onclick="quitarFotoRegistro('antes')" aria-label="Quitar foto">×</button>
+            </div>
+
+            <div class="foto-slot" id="slot-foto-despues">
+              <img id="prev-foto-despues" class="foto-prev hidden" alt="Foto después del mantenimiento" />
+              <label class="foto-cargar">
+                <input type="file" accept="image/*" capture="environment" onchange="cargarFotoRegistro(event, 'despues')" hidden />
+                <span class="foto-icono">📷</span>
+                <span id="txt-foto-despues">Foto después</span>
+              </label>
+              <button type="button" id="quitar-foto-despues" class="foto-quitar hidden" onclick="quitarFotoRegistro('despues')" aria-label="Quitar foto">×</button>
+            </div>
+          </div>
+
+          <div class="form-grid mt-16">
+            <div class="form-group">
+              <label class="form-label" for="reg-estado-final">Estado final del molde</label>
+              <select id="reg-estado-final" class="form-input">
+                <option value="Operativo">Operativo</option>
+                <option value="Próximo mantenimiento">Próximo mantenimiento</option>
+                <option value="Mantenimiento requerido">Mantenimiento requerido</option>
+              </select>
+            </div>
+
+            <div id="reiniciar-ciclos-wrapper" class="form-group hidden">
+              <label class="form-label">Ciclos del molde</label>
+              <label class="switch-line">
+                <input id="chk-reiniciar-ciclos" type="checkbox" />
+                <span>Reiniciar ciclos a 0 después del mantenimiento</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reg-observaciones">Observaciones</label>
+            <textarea id="reg-observaciones" class="form-input" rows="3" placeholder="Notas del mantenimiento"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-outline" onclick="limpiarFormularioRegistro()">
+              Limpiar
+            </button>
+            <button class="btn btn-primary" onclick="guardarRegistro()">
+              Guardar intervención
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORIAL -->
+      <section id="screen-historial" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Historial de mantenimiento</h2>
+            <p>Trazabilidad completa: molde, usuario, fecha, hora, tipo y tiempo muerto</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="exportarHistorialCSV()">
+            Exportar CSV
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <input id="buscar-historial" class="form-input" type="text" placeholder="Buscar por molde, usuario o tipo" oninput="renderHistorial()" />
+          <select id="filtro-historial-tipo" class="form-input" onchange="renderHistorial()">
+            <option value="">Todos los tipos</option>
+            <option value="Limpieza">Limpieza</option>
+            <option value="Lubricación">Lubricación</option>
+            <option value="Inspección">Inspección</option>
+            <option value="Reparación menor">Reparación menor</option>
+          </select>
+        </div>
+
+        <div id="lista-historial" class="list-container"></div>
+      </section>
+
+      <!-- ALERTAS -->
+      <section id="screen-alertas" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Sistema de alertas</h2>
+            <p>El sistema permite intervenir antes de que ocurra una falla</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="activarNotificaciones()">
+            Activar notificaciones
+          </button>
+        </div>
+
+        <div id="lista-alertas" class="list-container"></div>
+      </section>
+
+      <!-- CRONOGRAMA -->
+      <section id="screen-cronograma" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Cronograma preventivo</h2>
+            <p>Planifica actividades y complétalas para cerrar el ciclo PDCA</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalCronograma()">
+            + Programar
+          </button>
+        </div>
+
+        <div id="lista-cronograma" class="calendar-list"></div>
+      </section>
+
+      <!-- INSPECCIÓN -->
+      <section id="screen-inspeccion" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Inspección técnica</h2>
+            <p>Verificación rápida del estado del molde</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalInspeccion()">
+            + Nueva
+          </button>
+        </div>
+
+        <div id="lista-inspecciones" class="list-container"></div>
+      </section>
+
+      <!-- EVIDENCIAS -->
+      <section id="screen-evidencias" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Evidencia documental</h2>
+            <p>Capturas, bitácoras, pruebas y observaciones</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalEvidencia()">
+            + Evidencia
+          </button>
+        </div>
+
+        <div id="lista-evidencias" class="list-container"></div>
+      </section>
+
+      <!-- PRUEBAS PILOTO -->
+      <section id="screen-pruebas" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Pruebas piloto</h2>
+            <p>Validación de funciones críticas de la app</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalPrueba()">
+            + Prueba
+          </button>
+        </div>
+
+        <div id="lista-pruebas" class="list-container"></div>
+      </section>
+
+      <!-- DASHBOARD KPI -->
+      <section id="screen-dashboard" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Dashboard KPIs</h2>
+            <p>Indicadores de desempeño del mantenimiento preventivo</p>
+          </div>
+        </div>
+
+        <div id="dashboard-body"></div>
+      </section>
+
+      <!-- REPORTE -->
+      <section id="screen-reporte" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Reporte final</h2>
+            <p>Resumen ejecutivo del mantenimiento y cumplimiento PDCA</p>
+          </div>
+          <div class="title-actions">
+            <button class="btn btn-primary btn-sm" onclick="descargarReportePDF()">
+              Descargar PDF
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="descargarReporte()">
+              TXT
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="imprimirReporte()">
+              Imprimir
+            </button>
+          </div>
+        </div>
+
+        <div class="report-card">
+          <pre id="reporte-preview">Aquí aparecerá el reporte final.</pre>
+        </div>
+      </section>
+
+      <!-- MANUAL -->
+      <section id="screen-manual" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Manual de usuario</h2>
+            <p>Guía rápida para operadores en planta</p>
+          </div>
+        </div>
+
+        <div class="manual-grid">
+          <div class="manual-card">
+            <span>1</span>
+            <strong>Agregar molde</strong>
+            <p>Registra ID, nombre, área, ciclos actuales y límite de ciclos.</p>
+          </div>
+
+          <div class="manual-card">
+            <span>2</span>
+            <strong>Registrar mantenimiento</strong>
+            <p>Selecciona el molde, tipo de actividad, usuario y checklist.</p>
+          </div>
+
+          <div class="manual-card">
+            <span>3</span>
+            <strong>Atender alertas</strong>
+            <p>Cada alerta indica prioridad y acción recomendada. Un toque te lleva al registro.</p>
+          </div>
+
+          <div class="manual-card">
+            <span>4</span>
+            <strong>Escanear QR del molde</strong>
+            <p>Cada molde tiene una etiqueta QR imprimible que abre su hoja de vida al instante.</p>
+          </div>
+
+          <div class="manual-card">
+            <span>5</span>
+            <strong>Analizar KPIs</strong>
+            <p>Revisa salud del sistema, tiempos muertos, impacto económico y estimación predictiva.</p>
+          </div>
+        </div>
+
+        <div class="pdca-panel">
+          <h3>Ciclo PDCA</h3>
+          <div class="pdca-grid">
+            <div><strong>P</strong><span>Planificar el cronograma preventivo.</span></div>
+            <div><strong>D</strong><span>Registrar limpieza y lubricación.</span></div>
+            <div><strong>C</strong><span>Verificar KPIs, alertas e inspecciones.</span></div>
+            <div><strong>A</strong><span>Actuar ante fallas y ajustar el plan.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AJUSTES -->
+      <section id="screen-ajustes" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Ajustes</h2>
+            <p>Administración local del prototipo</p>
+          </div>
+        </div>
+
+        <div class="settings-panel">
+          <h3>Parámetros económicos</h3>
+          <p>Configura estos valores para activar el análisis de impacto económico (se muestra siempre como estimación).</p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="cfg-costo-hora">Costo por hora de paro (MXN)</label>
+              <input id="cfg-costo-hora" class="form-input" type="number" min="0" step="50" placeholder="Ej. 850" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cfg-horas-evitadas">Horas de paro evitadas por intervención preventiva</label>
+              <input id="cfg-horas-evitadas" class="form-input" type="number" min="0" step="0.5" placeholder="Ej. 2" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="guardarConfigEconomica()">Guardar parámetros</button>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <button class="settings-card" onclick="generarVistaPrevia(); navigate('reporte')">
+            <strong>Actualizar reporte</strong>
+            <span>Regenera la vista previa del reporte final.</span>
+          </button>
+
+          <button class="settings-card" onclick="exportarHistorialCSV()">
+            <strong>Exportar historial</strong>
+            <span>Descarga los registros en formato CSV (compatible con Excel).</span>
+          </button>
+
+          <button class="settings-card" onclick="imprimirTodasEtiquetas()">
+            <strong>Imprimir etiquetas QR</strong>
+            <span>Genera una hoja con el QR de cada molde para pegar en planta.</span>
+          </button>
+
+          <button class="settings-card" onclick="cargarDatosDemoManual()">
+            <strong>Cargar datos de demostración</strong>
+            <span>Llena la cuenta actual con moldes y registros de ejemplo para presentar.</span>
+          </button>
+
+          <button class="settings-card danger" onclick="confirmarBorrarDatosUsuario()">
+            <strong>Borrar mis datos</strong>
+            <span>Elimina moldes, registros y evidencias del usuario actual.</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- MÁS -->
+      <section id="screen-mas" class="screen">
+        <div class="page-title-row">
+          <div>
+            <h2>Centro de control</h2>
+            <p>Accesos a todas las funciones</p>
+          </div>
+        </div>
+
+        <div class="control-grid">
+          <button onclick="navigate('inicio')">🏠 Dashboard</button>
+          <button onclick="navigate('moldes')">🔩 Moldes</button>
+          <button onclick="navigate('registro')">📝 Mantenimiento</button>
+          <button onclick="navigate('historial')">📋 Historial</button>
+          <button onclick="navigate('alertas')">🔔 Alertas</button>
+          <button onclick="navigate('cronograma')">📅 Cronograma</button>
+          <button onclick="navigate('inspeccion')">🔍 Inspecciones</button>
+          <button onclick="navigate('evidencias')">📎 Evidencias</button>
+          <button onclick="navigate('pruebas')">🧪 Pruebas</button>
+          <button onclick="navigate('dashboard')">📊 KPIs</button>
+          <button onclick="navigate('reporte')">📄 Reportes</button>
+          <button onclick="navigate('manual')">📘 Manual</button>
+          <button onclick="navigate('ajustes')">⚙️ Ajustes</button>
+        </div>
+      </section>
+
+      <!-- NAV INFERIOR (móvil) -->
+      <nav class="bottom-nav">
+        <button id="nav-inicio" class="nav-btn active" onclick="navigate('inicio')">
+          <span>🏠</span>
+          <small>Inicio</small>
+        </button>
+
+        <button id="nav-moldes" class="nav-btn" onclick="navigate('moldes')">
+          <span>🔩</span>
+          <small>Moldes</small>
+        </button>
+
+        <button id="nav-registro" class="nav-btn" onclick="navigate('registro')">
+          <span>📝</span>
+          <small>Registro</small>
+        </button>
+
+        <button id="nav-dashboard" class="nav-btn" onclick="navigate('dashboard')">
+          <span>📊</span>
+          <small>KPIs</small>
+        </button>
+
+        <button id="nav-mas" class="nav-btn" onclick="navigate('mas')">
+          <span>☰</span>
+          <small>Más</small>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- MODAL MOLDE -->
+  <div id="modal-molde" class="modal-overlay hidden" onclick="cerrarModalOverlay(event, 'modal-molde')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-molde-title">Agregar molde</h3>
+        <button onclick="cerrarModal('modal-molde')" aria-label="Cerrar">×</button>
+      </div>
+
+      <input id="molde-edit-id" type="hidden" />
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="molde-id">ID del molde *</label>
+          <input id="molde-id" class="form-input" type="text" placeholder="MOL-001" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="molde-nombre">Nombre del molde *</label>
+          <input id="molde-nombre" class="form-input" type="text" placeholder="Nombre del molde" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="molde-area">Área o máquina</label>
+          <input id="molde-area" class="form-input" type="text" placeholder="Prensa, línea o área" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="molde-ciclos">Ciclos actuales</label>
+          <input id="molde-ciclos" class="form-input" type="number" min="0" placeholder="0" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="molde-limite">Límite de ciclos para alerta *</label>
+          <input id="molde-limite" class="form-input" type="number" min="1" placeholder="1000" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="molde-fecha-mant">Último mantenimiento</label>
+          <input id="molde-fecha-mant" class="form-input" type="date" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="molde-tipo-mant">Tipo de último mantenimiento</label>
+          <select id="molde-tipo-mant" class="form-input">
+            <option value="">Sin registro</option>
+            <option value="Limpieza">Limpieza</option>
+            <option value="Lubricación">Lubricación</option>
+            <option value="Inspección">Inspección</option>
+            <option value="Reparación menor">Reparación menor</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="molde-observaciones">Observaciones</label>
+        <textarea id="molde-observaciones" class="form-input" rows="3" placeholder="Observaciones del molde"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="cerrarModal('modal-molde')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarMolde()">Guardar molde</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CRONOGRAMA -->
+  <div id="modal-cronograma" class="modal-overlay hidden" onclick="cerrarModalOverlay(event, 'modal-cronograma')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Programar mantenimiento</h3>
+        <button onclick="cerrarModal('modal-cronograma')" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="cron-molde">Molde *</label>
+          <select id="cron-molde" class="form-input"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cron-tipo">Tipo de actividad *</label>
+          <select id="cron-tipo" class="form-input">
+            <option value="Limpieza">Limpieza</option>
+            <option value="Lubricación">Lubricación</option>
+            <option value="Inspección">Inspección</option>
+            <option value="Reparación menor">Reparación menor</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cron-fecha">Fecha programada *</label>
+          <input id="cron-fecha" class="form-input" type="date" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cron-responsable">Responsable</label>
+          <input id="cron-responsable" class="form-input" type="text" placeholder="Responsable asignado" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cron-prioridad">Prioridad</label>
+          <select id="cron-prioridad" class="form-input">
+            <option value="Baja">Baja</option>
+            <option value="Media">Media</option>
+            <option value="Alta">Alta</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="cron-observaciones">Observaciones</label>
+        <textarea id="cron-observaciones" class="form-input" rows="3"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="cerrarModal('modal-cronograma')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarCronograma()">Guardar programación</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INSPECCIÓN -->
+  <div id="modal-inspeccion" class="modal-overlay hidden" onclick="cerrarModalOverlay(event, 'modal-inspeccion')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Nueva inspección</h3>
+        <button onclick="cerrarModal('modal-inspeccion')" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="insp-molde">Molde *</label>
+          <select id="insp-molde" class="form-input"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="insp-responsable">Inspector</label>
+          <input id="insp-responsable" class="form-input" type="text" placeholder="Nombre del inspector" />
+        </div>
+      </div>
+
+      <div class="checklist-grid-main">
+        <label class="check-card"><input id="insp-limpieza" type="checkbox" /> <span>Limpieza del molde</span></label>
+        <label class="check-card"><input id="insp-lubricacion" type="checkbox" /> <span>Lubricación correcta</span></label>
+        <label class="check-card"><input id="insp-residuos" type="checkbox" /> <span>Ausencia de residuos</span></label>
+        <label class="check-card"><input id="insp-desgaste" type="checkbox" /> <span>Sin desgaste visible</span></label>
+        <label class="check-card"><input id="insp-tornilleria" type="checkbox" /> <span>Tornillería ajustada</span></label>
+        <label class="check-card"><input id="insp-funcionamiento" type="checkbox" /> <span>Funcionamiento correcto</span></label>
+        <label class="check-card"><input id="insp-seguimiento" type="checkbox" /> <span>Requiere seguimiento</span></label>
+      </div>
+
+      <div class="form-group mt-16">
+        <label class="form-label" for="insp-observaciones">Observaciones</label>
+        <textarea id="insp-observaciones" class="form-input" rows="3"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="cerrarModal('modal-inspeccion')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarInspeccion()">Guardar inspección</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EVIDENCIA -->
+  <div id="modal-evidencia" class="modal-overlay hidden" onclick="cerrarModalOverlay(event, 'modal-evidencia')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Agregar evidencia</h3>
+        <button onclick="cerrarModal('modal-evidencia')" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="ev-tipo">Tipo de evidencia</label>
+        <select id="ev-tipo" class="form-input">
+          <option value="Captura de pantalla">Captura de pantalla</option>
+          <option value="Registro de mantenimiento">Registro de mantenimiento</option>
+          <option value="Prueba de funcionamiento">Prueba de funcionamiento</option>
+          <option value="Bitácora">Bitácora</option>
+          <option value="Fotografía">Fotografía</option>
+          <option value="Reporte">Reporte</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="ev-descripcion">Descripción *</label>
+        <textarea id="ev-descripcion" class="form-input" rows="4" placeholder="Describe la evidencia"></textarea>
+      </div>
+
+      <div class="foto-slot foto-slot-ancha" id="slot-foto-ev">
+        <img id="prev-foto-ev" class="foto-prev hidden" alt="Fotografía de evidencia" />
+        <label class="foto-cargar">
+          <input type="file" accept="image/*" capture="environment" onchange="cargarFotoEvidencia(event)" hidden />
+          <span class="foto-icono">📷</span>
+          <span>Adjuntar fotografía (opcional)</span>
+        </label>
+        <button type="button" id="quitar-foto-ev" class="foto-quitar hidden" onclick="quitarFotoEvidencia()" aria-label="Quitar foto">×</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="cerrarModal('modal-evidencia')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarEvidencia()">Guardar evidencia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PRUEBA -->
+  <div id="modal-prueba" class="modal-overlay hidden" onclick="cerrarModalOverlay(event, 'modal-prueba')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Registrar prueba piloto</h3>
+        <button onclick="cerrarModal('modal-prueba')" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="pru-flujo">Flujo probado</label>
+          <select id="pru-flujo" class="form-input">
+            <option value="Registro de limpieza">Registro de limpieza</option>
+            <option value="Registro de lubricación">Registro de lubricación</option>
+            <option value="Alerta por ciclos">Alerta por ciclos</option>
+            <option value="Cronograma preventivo">Cronograma preventivo</option>
+            <option value="Dashboard KPI">Dashboard KPI</option>
+            <option value="Historial">Historial</option>
+            <option value="Reporte final">Reporte final</option>
+            <option value="PWA">PWA</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pru-resultado">Resultado</label>
+          <select id="pru-resultado" class="form-input">
+            <option value="Correcto">Correcto</option>
+            <option value="Con observaciones">Con observaciones</option>
+            <option value="Pendiente">Pendiente</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="pru-observaciones">Observaciones</label>
+        <textarea id="pru-observaciones" class="form-input" rows="4"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="cerrarModal('modal-prueba')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarPrueba()">Guardar prueba</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN -->
+  <div id="modal-confirm" class="modal-overlay hidden" onclick="cerrarModalOverlay(event, 'modal-confirm')">
+    <div class="modal-card modal-confirm-card">
+      <div class="modal-header">
+        <h3 id="confirm-titulo">Confirmar acción</h3>
+        <button onclick="cerrarModal('modal-confirm')" aria-label="Cerrar">×</button>
+      </div>
+
+      <p id="confirm-mensaje" class="confirm-text">¿Deseas continuar?</p>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="cerrarModal('modal-confirm')">Cancelar</button>
+        <button id="confirm-ok" class="btn btn-danger">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL QR DEL MOLDE -->
+  <div id="modal-qr" class="modal-overlay hidden" onclick="cerrarModalOverlay(event, 'modal-qr')">
+    <div class="modal-card modal-qr-card">
+      <div class="modal-header">
+        <h3 id="qr-titulo">Código QR del molde</h3>
+        <button onclick="cerrarModal('modal-qr')" aria-label="Cerrar">×</button>
+      </div>
+
+      <div id="qr-contenedor" class="qr-contenedor"></div>
+      <p id="qr-molde-nombre" class="qr-nombre"></p>
+      <p class="qr-ayuda">Escanéalo desde un celular para abrir directamente la ficha de este molde.</p>
+      <p id="qr-url" class="qr-url"></p>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="cerrarModal('modal-qr')">Cerrar</button>
+        <button id="qr-btn-imprimir" class="btn btn-primary">Imprimir etiqueta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISOR DE FOTOS -->
+  <div id="lightbox" class="lightbox hidden" onclick="cerrarLightbox()">
+    <img id="lightbox-img" alt="Evidencia fotográfica" />
+    <span class="lightbox-cerrar">× Cerrar</span>
+  </div>
+
+  <!-- ÁREA DE IMPRESIÓN DE ETIQUETAS QR -->
+  <div id="qr-print-area" class="qr-print-area" aria-hidden="true"></div>
+
+  <script src="qr.js"></script>
+  <script src="pdf.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
